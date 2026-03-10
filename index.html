@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The 5th Guest - Pixel Detective</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+  
+  :root {
+      --bg: #0a0a0a;
+      --fg: #d1d5db;
+      --primary: #fbbf24; 
+      --danger: #ef4444;
+      --ui-bg: rgba(10, 10, 10, 0.9);
+      --ui-border: 4px solid #374151;
+  }
+
+  body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: 'VT323', monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+  }
+
+  #game-wrapper {
+      position: relative;
+      width: 800px;
+      height: 600px;
+      border: var(--ui-border);
+      box-shadow: 0 0 30px #000;
+      background-color: #000;
+  }
+
+  canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated; /* crispy pixels */
+  }
+
+  .ui-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+  }
+
+  .screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.85);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+  }
+
+  .screen.active {
+      display: flex;
+  }
+
+  h1 {
+      color: var(--primary);
+      text-shadow: 4px 4px 0px #78350f;
+      font-size: 5em;
+      margin-bottom: 20px;
+      text-align: center;
+      line-height: 1.1;
+      letter-spacing: 2px;
+  }
+
+  h2 {
+      font-size: 3em;
+      color: var(--primary);
+      margin-bottom: 10px;
+  }
+
+  button {
+      background: #1f2937;
+      color: var(--fg);
+      border: 2px solid #4b5563;
+      padding: 10px 30px;
+      margin: 10px;
+      font-family: inherit;
+      font-size: 1.8em;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s;
+      width: 400px;
+      image-rendering: pixelated;
+  }
+
+  button:hover {
+      background: var(--primary);
+      color: #000;
+      border-color: #fff;
+      transform: scale(1.02);
+  }
+
+  #dialog-box {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      width: 760px;
+      height: 160px;
+      background: var(--ui-bg);
+      border: var(--ui-border);
+      box-sizing: border-box;
+      padding: 15px 20px;
+      display: none;
+      pointer-events: auto;
+      flex-direction: column;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+  }
+
+  #dialog-name {
+      color: var(--primary);
+      font-size: 1.6em;
+      margin-bottom: 5px;
+      border-bottom: 2px solid #374151;
+      display: inline-block;
+      padding-bottom: 2px;
+  }
+
+  #dialog-text {
+      font-size: 1.5em;
+      line-height: 1.3;
+      flex-grow: 1;
+      white-space: pre-wrap;
+  }
+
+  #dialog-choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 5px;
+  }
+
+  #dialog-choices button {
+      width: auto;
+      padding: 5px 15px;
+      font-size: 1.2em;
+      margin: 0;
+      background: #111;
+  }
+  
+  .hud {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      color: var(--fg);
+      font-size: 1.6em;
+      text-shadow: 2px 2px 0px #000;
+      background: rgba(0,0,0,0.5);
+      padding: 5px 10px;
+      border-radius: 5px;
+  }
+
+  .credibility {
+      color: var(--primary);
+      font-weight: bold;
+  }
+  
+  .controls-hint {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      text-align: right;
+      font-size: 1.2em;
+      color: #aaa;
+      background: rgba(0,0,0,0.6);
+      padding: 10px;
+      border: 2px solid #333;
+  }
+  
+  #notebook-panel {
+      position: absolute;
+      top: 80px;
+      left: 15px;
+      width: 300px;
+      background: var(--ui-bg);
+      border: var(--ui-border);
+      padding: 15px;
+      display: none;
+      pointer-events: auto;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+  }
+  
+  #notebook-panel h3 {
+      margin-top: 0;
+      color: var(--primary);
+      font-size: 1.8em;
+      border-bottom: 2px solid #444;
+      padding-bottom: 5px;
+  }
+  
+  #clues-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 1.3em;
+  }
+  
+  #clues-list li {
+      margin-bottom: 10px;
+      color: #ddd;
+      line-height: 1.2;
+      padding-left: 15px;
+      position: relative;
+  }
+  
+  #clues-list li::before {
+      content: "►";
+      color: var(--primary);
+      position: absolute;
+      left: 0;
+      font-size: 0.8em;
+      top: 2px;
+  }
+
+  .minimap-container {
+      position: absolute;
+      top: 15px;
+      right: 180px; /* next to controls */
+      width: 150px;
+      height: 150px;
+      border: 3px solid #555;
+      background: #000;
+      display: none;
+      opacity: 0.8;
+  }
+
+  #minimap-canvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+  }
+
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <!-- Main Render Canvas -->
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    
+    <div id="crt-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;background:linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));background-size:100% 4px, 6px 100%;z-index:100;opacity:0.3;"></div>
+    <div id="ui-layer" class="ui-layer">
+        
+        <!-- HUD -->
+        <div id="hud" class="hud" style="display:none;">
+            Credibility: <span id="cred-stars" class="credibility">★★★</span>
+        </div>
+
+        <div id="controls-hint" class="controls-hint" style="display:none;">
+            [W A S D] Move<br>
+            [SPACE] Interact<br>
+            [C] Notebook<br>
+            [M] Minimap<br>
+            [ESC] Pause
+        </div>
+        
+        <!-- Minimap Overlay -->
+        <div id="minimap-container" class="minimap-container">
+            <canvas id="minimap-canvas" width="40" height="30"></canvas>
+        </div>
+
+        <!-- Notebook Panel -->
+        <div id="notebook-panel">
+            <h3>Case Notebook</h3>
+            <ul id="clues-list"></ul>
+        </div>
+
+        <!-- Main Menu -->
+        <div id="screen-main" class="screen active">
+            <h1>THE 5TH<br>GUEST</h1>
+            <p style="font-size: 1.5em; color: #aaa; margin-bottom: 30px;">A Pixel Murder Mystery</p>
+            <button onclick="startGame()">Start Investigation</button>
+            <button onclick="showScreen('screen-options')">Settings</button>
+        </div>
+
+        <!-- Options -->
+        <div id="screen-options" class="screen">
+            <h2>Settings</h2>
+            <button id="btn-music" onclick="toggleMusic()">Music: OFF</button>
+            <button id="btn-map" onclick="toggleMapSetting()">Minimap: ON</button>
+            <button onclick="closeOptions()" style="margin-top: 30px;">Back</button>
+        </div>
+
+        <!-- Pause Menu -->
+        <div id="screen-pause" class="screen">
+            <h2>PAUSED</h2>
+            <button onclick="resumeGame()">Resume</button>
+            <button onclick="showScreen('screen-options')">Settings</button>
+            <button onclick="quitToMenu()" style="border-color: var(--danger); color: var(--danger);">Abort Case</button>
+        </div>
+        
+        <!-- Conclusion Screen -->
+        <div id="screen-conclusion" class="screen">
+            <h2 id="conc-title">...</h2>
+            <p id="conc-text" style="max-width: 80%; text-align: center; font-size: 1.8em; line-height: 1.4; margin-bottom: 40px;"></p>
+            <button onclick="quitToMenu()">Return to Menu</button>
+        </div>
+
+        <!-- Dialog Box -->
+        <div id="dialog-box">
+            <div id="dialog-name"></div>
+            <div id="dialog-text"></div>
+            <div id="dialog-choices"></div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // --- AUDIO ENGINE ---
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    let musicEnabled = false;
+    let musicInterval = null;
+    let currentNote = 0;
+    
+    // Sherlock Theme Riff
+    const track = [
+        { note: 220.00, duration: 0.25 }, // A3
+        { note: 261.63, duration: 0.25 }, // C4
+        { note: 246.94, duration: 0.25 }, // B3
+        { note: 220.00, duration: 0.25 }, // A3
+        { note: 329.63, duration: 1.0 },  // E4
+        { note: 349.23, duration: 0.5 },  // F4
+        { note: 329.63, duration: 0.5 },  // E4
+        { note: 293.66, duration: 0.5 },  // D4
+        { note: 261.63, duration: 0.25 }, // C4
+        { note: 246.94, duration: 0.25 }, // B3
+        { note: 261.63, duration: 0.25 }, // C4
+        { note: 220.00, duration: 1.0 }   // A3
+    ];
+
+    function initAudio() {
+        if(!audioCtx) audioCtx = new AudioContext();
+    }
+
+    function toggleMusic() {
+        initAudio();
+        musicEnabled = !musicEnabled;
+        document.getElementById('btn-music').innerText = "Music: " + (musicEnabled ? "ON" : "OFF");
+        if(musicEnabled) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            currentNote = 0;
+            playMusicLoop();
+        } else {
+            clearTimeout(musicInterval);
+        }
+    }
+    
+    function playTone(freq, duration, type='square', vol=0.03) {
+        if(!musicEnabled || !audioCtx) return;
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch(e) {}
+    }
+
+    function playMusicLoop() {
+        if(!musicEnabled) return;
+        let noteObj = track[currentNote];
+        playTone(noteObj.note, noteObj.duration, 'triangle', 0.05);
+        currentNote = (currentNote + 1) % track.length;
+        musicInterval = setTimeout(playMusicLoop, noteObj.duration * 1000);
+    }
+    
+    function playSfx(type) {
+        initAudio();
+        if(!audioCtx) return;
+        if(type === 'blip') playTone(600, 0.03, 'square', 0.01);
+        if(type === 'error') playTone(150, 0.3, 'sawtooth', 0.05);
+        if(type === 'success') {
+            playTone(440, 0.1, 'square', 0.05);
+            setTimeout(() => playTone(660, 0.2, 'square', 0.05), 100);
+            setTimeout(() => playTone(880, 0.3, 'square', 0.05), 300);
+        }
+        if(type === 'step') playTone(100, 0.05, 'noise', 0.01); // Fake noise using low freq
+    }
+
+    // --- GAME ENGINE ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimap-canvas');
+    const miniCtx = minimapCanvas.getContext('2d');
+    
+    const TILE_SIZE = 40; // Makes graphics nice and chunky
+    const MAP_COLS = 40;
+    const MAP_ROWS = 30;
+    const VIEW_COLS = Math.floor(canvas.width / TILE_SIZE);  // 20
+    const VIEW_ROWS = Math.floor(canvas.height / TILE_SIZE); // 15
+    
+    let gameState = 'MENU';
+    let isTyping = false;
+    let typingTimeout = null;
+    let mapSettingEnabled = true;
+    let minimapVisible = false;
+    
+    let player = { x: 16, y: 17, drawX: 16*40, drawY: 17*40, targetX: 16, targetY: 17, isMoving: false, dir: 1 };
+    let lightCanvas = document.createElement('canvas');
+    lightCanvas.width = 800; lightCanvas.height = 600;
+    let lightCtx = lightCanvas.getContext('2d'); // x,y in tile coords. Dir: 0=Down, 1=Up, 2=Left, 3=Right
+    let camera = { x: 0, y: 0 };
+    let clues = [];
+    let credibility = 3;
+
+    // --- MAP DEFINITION ---
+    // W=Wall, .=Wood, ,=Grass, +=Door, 6=Broken Window, #=Fence, -=Path
+    const mapLayout = [
+        "########################################",
+        "#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#",
+        "#,---,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#",
+        "#,,|,,,,,,,,WWWWWWWWWWWWWWWWWWWW,,,,,,,#",
+        "#,,|,,,,,,,,W.......W..........W,,,,,,,#",
+        "#,,|,,,,,,,,6.......W..........W,,,,,,,#",
+        "#,,|,,,,,,,,W.......W..........W,,,,,,,#",
+        "#,,|,,,,,,,,W.......W..........W,,,,,,,#",
+        "#,,|,,,,,,,,WWWW+WWWWWWWW+WWWWWW,,,,,,,#",
+        "#,,|,,,,,,,,W..................W,,,,,,,#",
+        "#,,|,,,,,,,,W..................W,,,,,,,#",
+        "#,,|,,,,,,,,WWWW+WWWWWWWW+WWWWWW,,,,,,,#",
+        "#,,|,,,,,,,,W.......W..........W,,,,,,,#",
+        "#,,|,,,,,,,,W.......W..........W,,,,,,,#",
+        "#,,|,,,,,,,,W.......W..........W,,,,,,,#",
+        "#,,|,,,,,,,,WWWW+WWWWWWWWWWWWWWW,,,,,,,#",
+        "#,,L------------|,,,,,,,,,,,,,,,,,,,,,,#",
+        "#,,,,,,,,,,,,,,,|,,,,,,,,,,,,,,,,,,,,,,#",
+        "########################################",
+        "0000000000000000000000000000000000000000",
+        "0000000000000000000000000000000000000000"
+    ];
+
+    // Convert string map to integers and pad
+    let gameMap = new Array(MAP_COLS * MAP_ROWS).fill(0);
+    for(let r=0; r<mapLayout.length; r++) {
+        for(let c=0; c<mapLayout[r].length; c++) {
+            let char = mapLayout[r][c];
+            let val = 0;
+            if(char === '#') val = 4; // Fence/Hedge
+            if(char === ',') val = 3; // Grass
+            if(char === '-') val = 8; // Path H
+            if(char === '|') val = 9; // Path V
+            if(char === 'L') val = 10; // Path Corner
+            if(char === 'W') val = 1; // Wall
+            if(char === '.') val = 2; // Wood Floor
+            if(char === '+') val = 5; // Door
+            if(char === '6') val = 6; // Broken Window
+            gameMap[r*MAP_COLS + c] = val;
+        }
+    }
+
+    // --- ENTITIES & OBJECTS ---
+    let entities = [];
+
+    function setupEntities() {
+        entities = [
+            { x: 15, y: 5, type: 'obj', name: 'Victim', sprite: 'body', interact: () => handleObj('body') },
+            { x: 14, y: 4, type: 'obj', name: 'Desk', sprite: 'desk', interact: () => handleObj('desk') },
+            { x: 16, y: 6, type: 'obj', name: 'Shattered Cup', sprite: 'cup', interact: () => handleObj('cup') },
+            { x: 12, y: 5, type: 'obj', name: 'Window', sprite: 'window_in', interact: () => handleObj('window_in'), solid: false },
+            { x: 11, y: 5, type: 'obj', name: 'Window (Outside)', sprite: 'window_out', interact: () => handleObj('window_out'), solid: false },
+            { x: 26, y: 4, type: 'obj', name: 'Kitchen Sink', sprite: 'sink', interact: () => handleObj('sink') },
+            { x: 16, y: 8, type: 'obj', name: 'Study Door', sprite: 'door', interact: () => handleObj('study_door') },
+            { x: 14, y: 12, type: 'obj', name: 'Bed', sprite: 'bed', interact: () => handleObj('bed') },
+            { x: 24, y: 13, type: 'obj', name: 'Dining Table', sprite: 'table', interact: () => handleObj('table') },
+            
+            { x: 16, y: 18, type: 'npc', name: 'Inspector', sprite: 'inspector', interact: () => handleInspector() },
+            { x: 26, y: 6, type: 'npc', name: 'Chef', sprite: 'chef', interact: () => handleNpc('chef') },
+            { x: 16, y: 13, type: 'npc', name: 'Wife', sprite: 'wife', interact: () => handleNpc('wife') },
+            { x: 27, y: 12, type: 'npc', name: 'Maid', sprite: 'maid', interact: () => handleNpc('maid') },
+        ];
+    }
+    // --- GAME LOGIC ---
+
+    function closeOptions() {
+        if(gameState === 'PAUSED') {
+            showScreen('screen-pause');
+        } else {
+            showScreen('screen-main');
+        }
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        if(id) {
+            const el = document.getElementById(id);
+            if(el) el.classList.add('active');
+        }
+    }
+
+    function toggleMapSetting() {
+        mapSettingEnabled = !mapSettingEnabled;
+        document.getElementById('btn-map').innerText = "Minimap: " + (mapSettingEnabled ? "ON" : "OFF");
+        if(!mapSettingEnabled) {
+            minimapVisible = false;
+            document.getElementById('minimap-container').style.display = 'none';
+        }
+    }
+
+    function startGame() {
+        initAudio();
+        gameState = 'PLAY';
+        clues = [];
+        credibility = 3;
+        player.x = 16; player.y = 17; player.drawX = 16*40; player.drawY = 17*40; player.targetX = 16; player.targetY = 17; player.dir = 1; player.isMoving = false;
+        minimapVisible = false;
+        document.getElementById('minimap-container').style.display = 'none';
+        
+        setupEntities();
+        updateHUD();
+        showScreen('');
+        
+        document.getElementById('hud').style.display = 'block';
+        document.getElementById('controls-hint').style.display = 'block';
+        document.getElementById('notebook-panel').style.display = 'none';
+
+        if(!window.loopRunning) {
+            window.loopRunning = true;
+            requestAnimationFrame(gameLoop);
+        }
+        
+        showDialog("Inspector", "Detective, glad you made it. Lord Penhaligon was murdered in his study. The suspects are inside. Don't make accusations without proof.", []);
+    }
+
+    function updateHUD() {
+        let stars = "";
+        for(let i=0; i<3; i++) stars += (i < credibility) ? "★" : "☆";
+        const el = document.getElementById('cred-stars');
+        el.innerText = stars;
+        el.style.color = (credibility === 1) ? "var(--danger)" : "var(--primary)";
+        
+        const list = document.getElementById('clues-list');
+        list.innerHTML = '';
+        if(clues.length === 0) list.innerHTML = '<li style="color:#666;">No clues found.</li>';
+        clues.forEach(c => {
+            let li = document.createElement('li');
+            li.innerText = c;
+            list.appendChild(li);
+        });
+    }
+
+    function addClue(text) {
+        if(!clues.includes(text)) {
+            clues.push(text);
+            playSfx('success');
+            updateHUD();
+            // Flash text
+            const hud = document.getElementById('controls-hint');
+            const orig = hud.innerHTML;
+            hud.innerHTML = "<span style='color:var(--primary); font-weight:bold;'>[ NEW CLUE ]</span><br>" + text;
+            setTimeout(() => { hud.innerHTML = orig; }, 3000);
+        }
+    }
+
+    function loseCredibility() {
+        playSfx('error');
+        credibility--;
+        updateHUD();
+        if(credibility <= 0) {
+            setTimeout(() => {
+                gameState = 'GAMEOVER';
+                document.getElementById('hud').style.display = 'none';
+                document.getElementById('controls-hint').style.display = 'none';
+                document.getElementById('notebook-panel').style.display = 'none';
+                document.getElementById('minimap-container').style.display = 'none';
+                document.getElementById('dialog-box').style.display = 'none';
+                
+                showScreen('screen-conclusion');
+                document.getElementById('conc-title').innerText = "YOU WERE FIRED";
+                document.getElementById('conc-title').style.color = "var(--danger)";
+                document.getElementById('conc-text').innerText = "You made too many baseless accusations. The Inspector took your badge. The real killer got away.";
+            }, 1000);
+        }
+    }
+
+    // --- DIALOG SYSTEM ---
+    function showDialog(name, text, choices = []) {
+        gameState = 'DIALOG';
+        document.getElementById('dialog-box').style.display = 'flex';
+        document.getElementById('dialog-name').innerText = name;
+        
+        const textEl = document.getElementById('dialog-text');
+        const choicesEl = document.getElementById('dialog-choices');
+        textEl.innerHTML = '';
+        choicesEl.innerHTML = '';
+        
+        let i = 0;
+        isTyping = true;
+        
+        function type() {
+            if(i < text.length) {
+                textEl.innerHTML += text.charAt(i);
+                if(i % 3 === 0 && text.charAt(i) !== ' ') playSfx('blip');
+                i++;
+                typingTimeout = setTimeout(type, 20);
+            } else {
+                isTyping = false;
+                if(choices.length === 0) {
+                    choicesEl.innerHTML = '<button onclick="closeDialog()">[SPACE] Continue</button>';
+                } else {
+                    choices.forEach(c => {
+                        let btn = document.createElement('button');
+                        btn.innerText = c.text;
+                        btn.onclick = () => { closeDialog(); c.action(); };
+                        choicesEl.appendChild(btn);
+                    });
+                }
+            }
+        }
+        type();
+    }
+
+    function closeDialog() {
+        if(isTyping) {
+            clearTimeout(typingTimeout);
+            isTyping = false;
+            // Let user read, they have to press space again
+            return; 
+        }
+        document.getElementById('dialog-box').style.display = 'none';
+        gameState = 'PLAY';
+    }
+
+    // --- INTERACTION LOGIC ---
+
+    function handleObj(id) {
+        switch(id) {
+            case 'body':
+                addClue("Victim stabbed. Time of death: 9:00 PM.");
+                showDialog("Investigation", "Lord Penhaligon. Stabbed with a kitchen knife. The blood is completely dry.");
+                break;
+            case 'desk':
+                addClue("Blackmail letter demanding $50k at 9:00 PM.");
+                showDialog("Investigation", "A crumpled letter on the desk: 'Have the $50,000 ready tonight at 9:00 PM, or your secret is out.'");
+                break;
+            case 'cup':
+                addClue("A 5th shattered teacup in the study.");
+                showDialog("Investigation", "A delicate porcelain teacup, shattered on the floor near the body. Why is it broken?");
+                break;
+            case 'window_in':
+                addClue("Study window broken from the INSIDE.");
+                showDialog("Investigation", "The glass is shattered outward onto the grass. It was broken from the INSIDE the room.");
+                break;
+            case 'window_out':
+                addClue("Muddy footprints leading TO the window.");
+                showDialog("Investigation", "There are size 10 muddy footprints coming from the garden gate leading TO this window. They stop here.");
+                break;
+            case 'sink':
+                addClue("Exactly 4 clean teacups in the sink.");
+                showDialog("Investigation", "The Chef was washing dishes. There are exactly 4 clean teacups drying on the rack.");
+                break;
+            case 'study_door':
+                addClue("Study door locked from the inside.");
+                showDialog("Investigation", "The heavy oak door. The lock mechanism was engaged from the inside. The killer couldn't have left this way.");
+                break;
+            case 'bed':
+                showDialog("Investigation", "A neatly made bed. Nothing out of the ordinary.");
+                break;
+            case 'table':
+                showDialog("Investigation", "A dining table set for four people.");
+                break;
+        }
+    }
+
+    function handleNpc(id) {
+        switch(id) {
+            case 'chef':
+                showDialog("Chef", "I swear I was just washing up! I made Earl Grey tea for the Master, the Missus, the Maid, and myself. Just the four of us!");
+                break;
+            case 'wife':
+                showDialog("Wife", "Arthur was acting paranoid all evening. He took his tea into the study and locked the door behind him. I didn't hear a thing until the glass broke!");
+                break;
+            case 'maid':
+                showDialog("Maid", "I was cleaning the dining room. I saw no one enter or leave the hallway. The front door was locked.");
+                break;
+        }
+    }
+
+    // --- ACCUSATION LOGIC ---
+    function handleInspector() {
+        showDialog("Inspector", "Are you ready to present your conclusions, Detective?", [
+            { text: "Not yet.", action: () => {} },
+            { text: "I know who did it.", action: () => accusePhase1() }
+        ]);
+    }
+
+    function accusePhase1() {
+        showDialog("Inspector", "Alright. Who murdered Lord Penhaligon?", [
+            { text: "The Wife", action: () => failAccusation("The Wife has no motive, and the footprints outside are size 10.") },
+            { text: "The Chef", action: () => failAccusation("The Chef? He was busy in the kitchen and the door was locked from the inside.") },
+            { text: "The Maid", action: () => failAccusation("The Maid? She's half his size. And how did she escape a locked room?") },
+            { text: "A 5th Person", action: () => accusePhase2() }
+        ]);
+    }
+
+    function accusePhase2() {
+        showDialog("Inspector", "A 5th person? An intruder? But the maid was in the hall, and the door was locked from the inside. How did they escape?", [
+            { text: "Through the front door.", action: () => failAccusation("The maid was watching the hall, and the study door was locked from the inside.") },
+            { text: "Out the study window.", action: () => accusePhase3() },
+            { text: "They are still hiding inside.", action: () => failAccusation("We searched the room. There's no one else in there.") }
+        ]);
+    }
+
+    function accusePhase3() {
+        if(!clues.includes("Study window broken from the INSIDE.")) {
+            failAccusation("You claim they went out the window, but you haven't even examined the window properly yet to prove it!");
+            return;
+        }
+        showDialog("Inspector", "Out the window? But the window was broken from the INSIDE. Why would an intruder break out of a room they snuck into?", [
+            { text: "To make it look like a break-in.", action: () => failAccusation("Breaking glass outward onto the lawn doesn't look like a break-in, Detective.") },
+            { text: "They were locked in by the victim.", action: () => accusePhase4() }
+        ]);
+    }
+
+    function accusePhase4() {
+        if(!clues.includes("A 5th shattered teacup in the study.") || !clues.includes("Blackmail letter demanding $50k at 9:00 PM.")) {
+            failAccusation("Your theory is interesting, but you lack hard evidence to prove a 5th person was actually invited in to speak with him.");
+            return;
+        }
+        showDialog("Inspector", "Locked in? So Lord Penhaligon invited them in, locked the door, and then was killed? Brilliant theory. But what is your concrete proof that a 5th person sat down with him in that room?", [
+            { text: "The muddy footprints.", action: () => failAccusation("Footprints prove someone was outside, not that they sat down inside with him.") },
+            { text: "The blackmail letter.", action: () => failAccusation("A letter proves motive, not physical presence in the room.") },
+            { text: "The 5th shattered teacup.", action: () => winGame() }
+        ]);
+    }
+
+    function failAccusation(reason) {
+        showDialog("Inspector", reason + " Your logic is flawed, Detective.", [
+            { text: "Damn.", action: () => loseCredibility() }
+        ]);
+    }
+
+    function winGame() {
+        gameState = 'VICTORY';
+        playSfx('success');
+        document.getElementById('hud').style.display = 'none';
+        document.getElementById('controls-hint').style.display = 'none';
+        document.getElementById('notebook-panel').style.display = 'none';
+        document.getElementById('minimap-container').style.display = 'none';
+        
+        setTimeout(() => {
+            showScreen('screen-conclusion');
+            document.getElementById('conc-title').innerText = "CASE SOLVED";
+            document.getElementById('conc-title').style.color = "var(--primary)";
+            document.getElementById('conc-text').innerText = 
+                "\"Of course!\" the Inspector gasps. \"The Chef made 4 cups for the household, but there was a 5th cup shattered in the study! Penhaligon invited his blackmailer in through the garden, served him tea, and locked the door to negotiate. The negotiation turned violent, the blackmailer stabbed him, dropping the cup. Trapped behind a locked door, the killer smashed the window to escape! We will track down those size 10 boots immediately.\"\n\nOutstanding work, Detective.";
+        }, 500);
+    }
+
+    function resumeGame() {
+        showScreen('');
+        gameState = 'PLAY';
+    }
+
+    function quitToMenu() {
+        showScreen('screen-main');
+        document.getElementById('hud').style.display = 'none';
+        document.getElementById('controls-hint').style.display = 'none';
+        document.getElementById('notebook-panel').style.display = 'none';
+        document.getElementById('minimap-container').style.display = 'none';
+        document.getElementById('dialog-box').style.display = 'none';
+        gameState = 'MENU';
+    }
+
+    // --- INPUT HANDLING ---
+    let keys = {};
+    window.addEventListener('keydown', (e) => {
+        keys[e.key] = true;
+        if(gameState === 'DIALOG' && (e.key === ' ' || e.key === 'Enter')) {
+            if(document.getElementById('dialog-choices').childElementCount === 1) closeDialog();
+            return;
+        }
+        if(gameState !== 'PLAY') return;
+        
+        if(e.key === 'c' || e.key === 'C') {
+            const panel = document.getElementById('notebook-panel');
+            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+        }
+        if((e.key === 'm' || e.key === 'M') && mapSettingEnabled) {
+            minimapVisible = !minimapVisible;
+            document.getElementById('minimap-container').style.display = minimapVisible ? 'block' : 'none';
+            if(minimapVisible) drawMinimap();
+        }
+        if(e.key === 'Escape') {
+            gameState = 'PAUSED';
+            showScreen('screen-pause');
+        }
+        
+        if(e.key === ' ' || e.key === 'e' || e.key === 'E') {
+            if(!player.isMoving) {
+                let fx = player.targetX, fy = player.targetY;
+                if(player.dir === 0) fy++;
+                if(player.dir === 1) fy--;
+                if(player.dir === 2) fx--;
+                if(player.dir === 3) fx++;
+                let ent = entities.find(en => en.x === fx && en.y === fy);
+                if(ent && ent.interact) ent.interact();
+            }
+        }
+    });
+    
+    window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+
+    // --- DRAWING / RENDERING ---
+
+    function drawTile(x, y, px, py, type) {
+        if(type === 0) { ctx.fillStyle = '#000'; ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE); return; }
+        if(type === 1) {
+            ctx.fillStyle = '#4b5563'; 
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = '#6b7280';
+            ctx.fillRect(px, py + TILE_SIZE/2, TILE_SIZE, 2);
+            ctx.fillRect(px + TILE_SIZE/2, py, 2, TILE_SIZE);
+            return;
+        }
+        if(type === 2) {
+            ctx.fillStyle = '#78350f'; 
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = '#451a03'; 
+            ctx.fillRect(px + 4, py, 2, TILE_SIZE);
+            ctx.fillRect(px + TILE_SIZE/2 + 4, py, 2, TILE_SIZE);
+            return;
+        }
+        if(type === 3) {
+            ctx.fillStyle = '#065f46'; 
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = '#047857'; 
+            ctx.fillRect(px + 8, py + 8, 4, 4);
+            ctx.fillRect(px + 24, py + 20, 4, 4);
+            return;
+        }
+        if(type === 4) {
+            ctx.fillStyle = '#1e293b'; 
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(px+4, py+4, TILE_SIZE-8, TILE_SIZE-8);
+            return;
+        }
+        if(type === 5) {
+            ctx.fillStyle = '#78350f'; 
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = '#92400e'; 
+            ctx.fillRect(px + TILE_SIZE/4, py, TILE_SIZE/2, TILE_SIZE);
+            ctx.fillStyle = '#fcd34d'; 
+            ctx.fillRect(px + TILE_SIZE/2 + 4, py + TILE_SIZE/2, 4, 4);
+            return;
+        }
+        if(type === 6) {
+            ctx.fillStyle = '#78350f'; 
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = '#38bdf8'; 
+            ctx.globalAlpha = 0.5;
+            ctx.fillRect(px, py + TILE_SIZE/3, TILE_SIZE, TILE_SIZE/3);
+            ctx.globalAlpha = 1.0;
+            ctx.fillStyle = '#fff'; 
+            ctx.fillRect(px+8, py+16, 4, 4);
+            ctx.fillRect(px+20, py+24, 4, 4);
+            return;
+        }
+        if([8,9,10].includes(type)) {
+            ctx.fillStyle = '#065f46'; 
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = '#57534e'; 
+            if(type === 8) ctx.fillRect(px, py + TILE_SIZE/4, TILE_SIZE, TILE_SIZE/2);
+            if(type === 9) ctx.fillRect(px + TILE_SIZE/4, py, TILE_SIZE/2, TILE_SIZE);
+            if(type === 10) { 
+                ctx.fillRect(px + TILE_SIZE/4, py, TILE_SIZE/2, TILE_SIZE/2 + TILE_SIZE/4);
+                ctx.fillRect(px + TILE_SIZE/4, py + TILE_SIZE/4, TILE_SIZE/2 + TILE_SIZE/4, TILE_SIZE/2);
+            }
+            return;
+        }
+    }
+
+    function drawWall(x, y, px, py, type) {
+        let h = TILE_SIZE * 1.5;
+        if(type === 1) { // Wall
+            ctx.fillStyle = '#374151'; 
+            ctx.fillRect(px, py - h + TILE_SIZE, TILE_SIZE, h); 
+            ctx.fillStyle = '#4b5563'; // top
+            ctx.beginPath();
+            ctx.moveTo(px, py - h + TILE_SIZE);
+            ctx.lineTo(px + TILE_SIZE, py - h + TILE_SIZE);
+            ctx.lineTo(px + TILE_SIZE, py - h + TILE_SIZE + 10); 
+            ctx.lineTo(px, py - h + TILE_SIZE + 10);
+            ctx.fill();
+            ctx.fillStyle = '#1f2937';
+            ctx.fillRect(px, py - h + TILE_SIZE + 20, TILE_SIZE, 2);
+            ctx.fillRect(px, py - h + TILE_SIZE + 40, TILE_SIZE, 2);
+            ctx.fillRect(px + 10, py - h + TILE_SIZE + 20, 2, 20);
+            ctx.fillRect(px + 30, py - h + TILE_SIZE + 40, 2, 20);
+        }
+        if(type === 4) { // Fence
+            ctx.fillStyle = '#1e293b'; 
+            ctx.fillRect(px, py - h/2 + TILE_SIZE, TILE_SIZE, h/2);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(px+4, py - h/2 + 4 + TILE_SIZE, TILE_SIZE-8, h/2 - 8);
+        }
+    }
+
+    function drawSprite(px, py, spriteName, dir = 0, isMoving = false) {
+        let bob = isMoving ? Math.sin(Date.now() / 60) * 3 : 0;
+        py += bob;
+        
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.beginPath(); ctx.ellipse(px + 20, py + 36 - bob, 14, 6, 0, 0, Math.PI*2); ctx.fill();
+
+        switch(spriteName) {
+            case 'player':
+                ctx.fillStyle = '#d97706'; 
+                ctx.fillRect(px + 8, py + 16, 24, 20);
+                ctx.fillStyle = '#111'; 
+                ctx.fillRect(px + 4, py + 12, 32, 4);
+                ctx.fillStyle = '#374151'; 
+                ctx.fillRect(px + 8, py + 4, 24, 8);
+                ctx.fillStyle = '#fca5a5';
+                if(dir === 0) ctx.fillRect(px + 12, py + 16, 16, 6); 
+                if(dir === 2) ctx.fillRect(px + 8, py + 16, 8, 6);  
+                if(dir === 3) ctx.fillRect(px + 24, py + 16, 8, 6); 
+                break;
+            case 'inspector':
+                ctx.fillStyle = '#1d4ed8'; 
+                ctx.fillRect(px + 8, py + 16, 24, 20);
+                ctx.fillStyle = '#111'; 
+                ctx.fillRect(px + 6, py + 8, 28, 4);
+                ctx.fillStyle = '#1d4ed8'; 
+                ctx.fillRect(px + 10, py + 2, 20, 6);
+                ctx.fillStyle = '#fca5a5'; 
+                ctx.fillRect(px + 12, py + 12, 16, 6);
+                ctx.fillStyle = '#fbbf24'; 
+                ctx.fillRect(px + 12, py + 20, 4, 4);
+                break;
+            case 'chef':
+                ctx.fillStyle = '#fff'; 
+                ctx.fillRect(px + 8, py + 16, 24, 20);
+                ctx.fillStyle = '#fff'; 
+                ctx.fillRect(px + 6, py + 2, 28, 12);
+                ctx.fillStyle = '#fca5a5'; 
+                ctx.fillRect(px + 12, py + 14, 16, 6);
+                break;
+            case 'wife':
+                ctx.fillStyle = '#7e22ce'; 
+                ctx.beginPath();
+                ctx.moveTo(px + 20, py + 16);
+                ctx.lineTo(px + 32, py + 36);
+                ctx.lineTo(px + 8, py + 36);
+                ctx.fill();
+                ctx.fillStyle = '#fca5a5'; 
+                ctx.fillRect(px + 12, py + 8, 16, 8);
+                ctx.fillStyle = '#b45309'; 
+                ctx.fillRect(px + 10, py + 4, 20, 6);
+                break;
+            case 'maid':
+                ctx.fillStyle = '#111'; 
+                ctx.beginPath();
+                ctx.moveTo(px + 20, py + 16);
+                ctx.lineTo(px + 30, py + 36);
+                ctx.lineTo(px + 10, py + 36);
+                ctx.fill();
+                ctx.fillStyle = '#fff'; 
+                ctx.fillRect(px + 14, py + 20, 12, 12);
+                ctx.fillStyle = '#fca5a5'; 
+                ctx.fillRect(px + 12, py + 8, 16, 8);
+                break;
+            case 'body':
+                ctx.fillStyle = '#991b1b'; 
+                ctx.fillRect(px, py+10, TILE_SIZE, 20);
+                ctx.fillStyle = '#475569'; 
+                ctx.fillRect(px+4, py+16, 32, 12); 
+                ctx.fillStyle = '#fca5a5'; 
+                ctx.fillRect(px+32, py+18, 8, 8);
+                break;
+            case 'desk':
+                ctx.fillStyle = '#451a03'; 
+                ctx.fillRect(px + 4, py + 8, 32, 24);
+                ctx.fillStyle = '#fff'; 
+                ctx.fillRect(px + 12, py + 12, 8, 10);
+                break;
+            case 'table':
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(px, py + 8, TILE_SIZE*2, 24); 
+                ctx.fillStyle = '#fff'; 
+                ctx.fillRect(px+8, py+16, 6, 6);
+                ctx.fillRect(px+24, py+16, 6, 6);
+                ctx.fillRect(px+40, py+16, 6, 6);
+                ctx.fillRect(px+56, py+16, 6, 6);
+                break;
+            case 'bed':
+                ctx.fillStyle = '#451a03'; 
+                ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE+10);
+                ctx.fillStyle = '#1d4ed8'; 
+                ctx.fillRect(px+2, py+16, TILE_SIZE-4, TILE_SIZE-6);
+                ctx.fillStyle = '#fff'; 
+                ctx.fillRect(px+4, py+4, TILE_SIZE-8, 10);
+                break;
+            case 'cup':
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(px + 16, py + 20, 4, 4);
+                ctx.fillRect(px + 22, py + 22, 2, 2); 
+                ctx.fillRect(px + 14, py + 24, 2, 2);
+                break;
+            case 'sink':
+                ctx.fillStyle = '#9ca3af'; 
+                ctx.fillRect(px, py+8, TILE_SIZE, 24);
+                ctx.fillStyle = '#3b82f6'; 
+                ctx.fillRect(px+8, py+12, TILE_SIZE-16, 16);
+                ctx.fillStyle = '#fff'; 
+                ctx.fillRect(px+4, py+8, 4,4);
+                ctx.fillRect(px+10, py+8, 4,4);
+                ctx.fillRect(px+16, py+8, 4,4);
+                ctx.fillRect(px+22, py+8, 4,4);
+                break;
+            case 'window_in':
+            case 'window_out':
+                ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                ctx.fillRect(px+8, py+8, TILE_SIZE-16, TILE_SIZE-16);
+                break;
+            case 'door':
+                ctx.strokeStyle = 'rgba(255,255,0,0.5)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(px+4, py+4, TILE_SIZE-8, TILE_SIZE-8);
+                break;
+        }
+    }
+
+    function drawMinimap() {
+        miniCtx.fillStyle = '#000';
+        miniCtx.fillRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+        for(let r=0; r<MAP_ROWS; r++) {
+            for(let c=0; c<MAP_COLS; c++) {
+                let tile = gameMap[r*MAP_COLS + c];
+                let color = '#000';
+                if(tile === 1) color = '#4b5563'; 
+                else if(tile === 2) color = '#78350f'; 
+                else if(tile === 3) color = '#065f46'; 
+                else if([8,9,10].includes(tile)) color = '#57534e'; 
+                else if(tile === 4) color = '#1e293b'; 
+                else if(tile === 6) color = '#38bdf8'; 
+                miniCtx.fillStyle = color;
+                miniCtx.fillRect(c, r, 1, 1);
+            }
+        }
+        miniCtx.fillStyle = '#ef4444';
+        miniCtx.fillRect(player.targetX, player.targetY, 1, 1);
+    }
+
+    function drawLighting() {
+        lightCtx.globalCompositeOperation = 'source-over';
+        lightCtx.fillStyle = 'rgba(8, 8, 16, 0.9)';
+        lightCtx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        lightCtx.globalCompositeOperation = 'destination-out';
+        
+        let px = player.drawX - camera.x + TILE_SIZE/2;
+        let py = player.drawY - camera.y + TILE_SIZE/2;
+        let grd = lightCtx.createRadialGradient(px, py, 20, px, py, 250);
+        grd.addColorStop(0, 'rgba(255,255,255,1)');
+        grd.addColorStop(0.5, 'rgba(255,255,255,0.3)');
+        grd.addColorStop(1, 'rgba(255,255,255,0)');
+        lightCtx.fillStyle = grd;
+        lightCtx.beginPath(); lightCtx.arc(px, py, 250, 0, Math.PI*2); lightCtx.fill();
+
+        let wx = 12 * TILE_SIZE - camera.x + TILE_SIZE/2;
+        let wy = 5 * TILE_SIZE - camera.y + TILE_SIZE/2;
+        let wgrd = lightCtx.createRadialGradient(wx, wy, 0, wx, wy, 150);
+        wgrd.addColorStop(0, 'rgba(255,200,100,0.8)');
+        wgrd.addColorStop(1, 'rgba(255,200,100,0)');
+        lightCtx.fillStyle = wgrd;
+        lightCtx.beginPath(); lightCtx.arc(wx, wy, 150, 0, Math.PI*2); lightCtx.fill();
+
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(lightCanvas, 0, 0);
+    }
+
+    function drawFootprints() {
+        let pts = [{x: 11, y: 5}, {x: 10, y: 5}, {x: 10, y: 6}, {x: 9, y: 7}];
+        ctx.fillStyle = 'rgba(20, 10, 0, 0.5)';
+        pts.forEach(p => {
+            let px = p.x * TILE_SIZE - camera.x;
+            let py = p.y * TILE_SIZE - camera.y;
+            ctx.beginPath(); ctx.ellipse(px + 12, py + 20, 3, 5, 0.2, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(px + 28, py + 10, 3, 5, -0.2, 0, Math.PI*2); ctx.fill();
+        });
+    }
+
+    function draw() {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        let startCol = Math.floor(camera.x / TILE_SIZE) - 1;
+        let endCol = startCol + VIEW_COLS + 2;
+        let startRow = Math.floor(camera.y / TILE_SIZE) - 1;
+        let endRow = startRow + VIEW_ROWS + 3;
+
+        for(let r = startRow; r <= endRow; r++) {
+            for(let c = startCol; c <= endCol; c++) {
+                if(c >= 0 && c < MAP_COLS && r >= 0 && r < MAP_ROWS) {
+                    let tile = gameMap[r * MAP_COLS + c];
+                    let px = c * TILE_SIZE - camera.x;
+                    let py = r * TILE_SIZE - camera.y;
+                    if(![1, 4].includes(tile)) {
+                        drawTile(c, r, px, py, tile);
+                    } else {
+                        ctx.fillStyle = '#000'; ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                    }
+                }
+            }
+        }
+        
+        drawFootprints();
+
+        let renderList = [...entities];
+        renderList.push({ type: 'player', sprite: 'player', dir: player.dir, px: player.drawX, py: player.drawY });
+        
+        for(let r = startRow; r <= endRow; r++) {
+            for(let c = startCol; c <= endCol; c++) {
+                if(c >= 0 && c < MAP_COLS && r >= 0 && r < MAP_ROWS) {
+                    let tile = gameMap[r * MAP_COLS + c];
+                    if(tile === 1 || tile === 4) {
+                        renderList.push({ type: 'wall', x: c, y: r, tileType: tile });
+                    }
+                }
+            }
+        }
+        
+        renderList.sort((a,b) => {
+            let baseA = (a.py !== undefined ? a.py : a.y * TILE_SIZE) + TILE_SIZE;
+            let baseB = (b.py !== undefined ? b.py : b.y * TILE_SIZE) + TILE_SIZE;
+            if(Math.abs(baseA - baseB) < 0.1) {
+                let wa = a.type === 'wall' ? -1 : 1;
+                let wb = b.type === 'wall' ? -1 : 1;
+                return wa - wb;
+            }
+            return baseA - baseB;
+        });
+
+        renderList.forEach(ent => {
+            let px = (ent.px !== undefined ? ent.px : ent.x * TILE_SIZE) - camera.x;
+            let py = (ent.py !== undefined ? ent.py : ent.y * TILE_SIZE) - camera.y;
+            if(px > -TILE_SIZE*2 && px < canvas.width + TILE_SIZE && py > -TILE_SIZE*3 && py < canvas.height + TILE_SIZE*2) {
+                if(ent.type === 'wall') {
+                    drawWall(ent.x, ent.y, px, py, ent.tileType);
+                } else {
+                    drawSprite(px, py, ent.sprite, ent.dir, ent.type === 'player' && player.isMoving);
+                }
+            }
+        });
+
+        drawLighting();
+        
+        if(minimapVisible && mapSettingEnabled && (gameState === 'PLAY' || gameState === 'DIALOG')) {
+            drawMinimap(); 
+        }
+    }
+
+    function gameLoop() {
+        if(gameState === 'PLAY' || gameState === 'DIALOG') {
+            let targetCamX = (player.drawX + TILE_SIZE/2) - canvas.width/2;
+            let targetCamY = (player.drawY + TILE_SIZE/2) - canvas.height/2;
+            let maxCamX = MAP_COLS * TILE_SIZE - canvas.width;
+            let maxCamY = MAP_ROWS * TILE_SIZE - canvas.height;
+            targetCamX = Math.max(0, Math.min(targetCamX, maxCamX));
+            targetCamY = Math.max(0, Math.min(targetCamY, maxCamY));
+            
+            camera.x += (targetCamX - camera.x) * 0.1;
+            camera.y += (targetCamY - camera.y) * 0.1;
+
+            if(gameState === 'PLAY') {
+                let dx = player.targetX * TILE_SIZE - player.drawX;
+                let dy = player.targetY * TILE_SIZE - player.drawY;
+                
+                if(Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+                    player.drawX += dx * 0.25;
+                    player.drawY += dy * 0.25;
+                    player.isMoving = true;
+                } else {
+                    player.drawX = player.targetX * TILE_SIZE;
+                    player.drawY = player.targetY * TILE_SIZE;
+                    player.isMoving = false;
+                    
+                    let moveX = 0, moveY = 0;
+                    if(keys['ArrowUp'] || keys['w'] || keys['W']) { moveY = -1; player.dir = 1; }
+                    else if(keys['ArrowDown'] || keys['s'] || keys['S']) { moveY = 1; player.dir = 0; }
+                    else if(keys['ArrowLeft'] || keys['a'] || keys['A']) { moveX = -1; player.dir = 2; }
+                    else if(keys['ArrowRight'] || keys['d'] || keys['D']) { moveX = 1; player.dir = 3; }
+                    
+                    if(moveX !== 0 || moveY !== 0) {
+                        let nx = player.targetX + moveX;
+                        let ny = player.targetY + moveY;
+                        if(nx >= 0 && nx < MAP_COLS && ny >= 0 && ny < MAP_ROWS) {
+                            let tile = gameMap[ny * MAP_COLS + nx];
+                            let isWalkable = [2, 3, 5, 6, 8, 9, 10].includes(tile);
+                            let entHit = entities.find(en => en.x === nx && en.y === ny && en.solid !== false);
+                            if(isWalkable && !entHit) {
+                                player.targetX = nx;
+                                player.targetY = ny;
+                                player.x = nx; 
+                                player.y = ny;
+                                if((nx+ny)%2===0) playSfx('step');
+                            }
+                        }
+                    }
+                }
+            }
+            draw();
+        }
+        requestAnimationFrame(gameLoop);
+    }
+    
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+</script>
+</body>
+</html>
